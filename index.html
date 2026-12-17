@@ -1,0 +1,79 @@
+<!doctype html><html lang="sr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#14161B"><meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TV Admin">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="https://static.wixstatic.com/media/46a3f3_7c1dd3530fe14ffd82868c12ff91f007~mv2.png"><link rel="icon" href="https://static.wixstatic.com/media/46a3f3_7c1dd3530fe14ffd82868c12ff91f007~mv2.png">
+<title>TV Admin</title>
+<style>
+html,body{margin:0;padding:0;height:100%;background:#14161B;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%}
+#r{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box;background:#fff}
+.lg{max-width:360px;margin:12vh auto 0;padding:24px;color:#e5e7eb;font-size:15px}
+.lg h1{font-size:22px;margin:0 0 6px;color:#fff}.lg p{color:#9ca3af;margin:0 0 16px;line-height:1.4}
+.lg input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border-radius:10px;border:1px solid #374151;background:#1f2329;color:#fff;margin-bottom:10px}
+.lg button{width:100%;font-size:16px;padding:12px;border-radius:10px;border:0;background:#C8102E;color:#fff;font-weight:bold}
+.lg button[disabled]{opacity:.6}.lg .e{color:#fca5a5;min-height:20px;margin:6px 0}.lg a{color:#9ca3af;font-size:14px}
+.ld{color:#9ca3af;text-align:center;margin-top:30vh;font-size:15px}
+</style></head><body><div id="r"><div class="ld">Učitavanje…</div></div>
+<script>
+(function(){
+var BUILD="", API="https://www.televizija.org", TK='tvAppTok', EM='tvAppEmail', root=document.getElementById('r'), el=null;
+function tok(){try{return localStorage.getItem(TK)||''}catch(e){return ''}}
+function post(u,b){return fetch(API+u,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(b),cache:'no-store'}).then(function(r){return r.json().catch(function(){return {ok:false,error:'Greška servera ('+r.status+')'}})})}
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function login(msg){
+  root.style.background='#14161B';
+  var em=''; try{em=localStorage.getItem(EM)||''}catch(e){}
+  root.innerHTML='<div class="lg"><h1>TV Admin</h1><p>Upišite svoj email. Poslaćemo vam kod za prijavu.</p><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="email" value="'+esc(em)+'"><div class="e" id="er">'+esc(msg||'')+'</div><button id="go">Pošalji kod</button></div>';
+  var b=document.getElementById('go'), i=document.getElementById('em');
+  function send(){var e=(i.value||'').trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){document.getElementById('er').textContent='Upišite ispravan email.';return}
+    b.disabled=true;b.textContent='Šalje se…';
+    post('/_functions/appauth',{op:'send',email:e}).then(function(r){ if(r&&r.ok){try{localStorage.setItem(EM,e)}catch(x){} code(e)} else {b.disabled=false;b.textContent='Pošalji kod';document.getElementById('er').textContent=r&&r.err==='locked'?'Previše pokušaja. Pokušajte ponovo za 15 minuta.':'Slanje nije uspelo. Pokušajte ponovo.'} }).catch(function(){b.disabled=false;b.textContent='Pošalji kod';document.getElementById('er').textContent='Nema veze sa serverom.'});}
+  b.onclick=send; i.onkeydown=function(ev){if(ev.key==='Enter')send()};
+}
+function code(e){
+  root.innerHTML='<div class="lg"><h1>Kod za prijavu</h1><p>Ako je <b>'+esc(e)+'</b> nalog agenta ili admina, na njega je poslat kod od 6 cifara. Važi 10 minuta.</p><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><div class="e" id="er"></div><button id="go">Prijavi se</button><p style="margin-top:14px"><a href="#" id="bk">← Drugi email / pošalji ponovo</a></p></div>';
+  var b=document.getElementById('go'), i=document.getElementById('cd'); i.focus();
+  function ver(){var c=(i.value||'').replace(/\D/g,''); if(c.length!==6){document.getElementById('er').textContent='Upišite 6 cifara.';return}
+    b.disabled=true;b.textContent='Provera…';
+    post('/_functions/appauth',{op:'verify',email:e,code:c,ua:navigator.userAgent}).then(function(r){ if(r&&r.ok&&r.token){try{localStorage.setItem(TK,r.token)}catch(x){} start()} else {b.disabled=false;b.textContent='Prijavi se';document.getElementById('er').textContent=r&&r.err==='locked'?'Previše pogrešnih pokušaja. Pokušajte ponovo za 15 minuta.':r&&r.err==='expired'?'Kod je istekao. Pošaljite novi.':'Pogrešan kod.'} }).catch(function(){b.disabled=false;b.textContent='Prijavi se';document.getElementById('er').textContent='Nema veze sa serverom.'});}
+  b.onclick=ver; i.oninput=function(){if((i.value||'').replace(/\D/g,'').length===6)ver()};
+  document.getElementById('bk').onclick=function(ev){ev.preventDefault();login()};
+}
+function cached(){try{return JSON.parse(localStorage.getItem('tvAppJs')||'null')}catch(e){return null}}
+function ver(){ if(BUILD) return Promise.resolve(BUILD);
+  return fetch(API+'/_functions/tvui?c=ver',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(v){return String(v||'').trim()}).catch(function(){var c=cached();return c&&c.v||''}) }
+function loadJs(){
+  return ver().then(function(v){
+    var c=cached(); if(c&&c.js&&c.v===v) return c.js;
+    return fetch(API+'/_functions/appjs?v='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(js){try{localStorage.setItem('tvAppJs',JSON.stringify({v:v,js:js}))}catch(e){try{localStorage.removeItem('tvAppJs')}catch(x){}} return js}).catch(function(e){ if(c&&c.js) return c.js; throw e });
+  });
+}
+function respond(id,ok,data,error){ if(el) el.setAttribute('tv-response',JSON.stringify({id:id,ok:ok,data:data,error:error})); }
+function out(){try{localStorage.removeItem(TK)}catch(e){} el=null; login('Prijava je istekla. Prijavite se ponovo.')}
+function start(){
+  if(!tok()) return login();
+  root.innerHTML='<div class="ld">Učitavanje…</div>';
+  loadJs().then(function(js){
+    if(!customElements.get('tv-admin')){ try{(new Function(js))()}catch(e){ root.innerHTML='<div class="ld">Greška pri učitavanju. Osvežite stranicu.</div>'; return } }
+    root.style.background='';
+    root.innerHTML='';
+    el=document.createElement('tv-admin'); el.setAttribute('params',JSON.stringify({app:1}));
+    el.setAttribute('tv-rt','0');
+    root.appendChild(el);
+  }).catch(function(){ root.innerHTML='<div class="ld">Nema veze sa serverom. Osvežite stranicu.</div>' });
+}
+document.addEventListener('tv-request',function(e){
+  var d=e.detail||{}, id=d.id, m=d.method, a=d.args||[];
+  if(m==='promptLogin'){ out(); return respond(id,true,true) }
+  if(m==='logout'){ var t=tok(); respond(id,true,true); post('/_functions/appauth',{op:'logout',token:t}).catch(function(){}).then(function(){try{localStorage.removeItem(TK)}catch(x){} location.reload()}); return }
+  if(m==='viewport'){ return respond(id,true,{w:innerWidth,h:innerHeight,ad:0}) }
+  if(m==='scrollTop'){ try{scrollTo(0,0)}catch(x){} return respond(id,true,true) }
+  post('/_functions/appapi',{token:tok(),method:m,args:a}).then(function(r){
+    if(r&&r.session===false){ respond(id,false,null,'Prijava je istekla'); return out() }
+    if(r&&r.ok) respond(id,true,r.data); else respond(id,false,null,(r&&r.error)||'Greška');
+  }).catch(function(){ respond(id,false,null,'Nema veze sa serverom') });
+});
+start();
+})();
+</script></body></html>

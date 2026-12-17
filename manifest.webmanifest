@@ -1,0 +1,25 @@
+{
+ "name": "TV Admin",
+ "short_name": "TV Admin",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#14161B",
+ "theme_color": "#14161B",
+ "icons": [
+  {
+   "src": "https://static.wixstatic.com/media/46a3f3_7c1dd3530fe14ffd82868c12ff91f007~mv2.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://static.wixstatic.com/media/46a3f3_7fcdd67c857648518a825240816c9293~mv2.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ],
+ "id": "/"
+}
